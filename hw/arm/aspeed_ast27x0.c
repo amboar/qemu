@@ -34,6 +34,7 @@ static const hwaddr aspeed_soc_ast2700_memmap[] = {
     [ASPEED_DEV_SRAM]      =  0x10000000,
     [ASPEED_DEV_DPMCU]     =  0x11000000,
     [ASPEED_DEV_IOMEM0]    =  0x12000000,
+    [ASPEED_DEV_XHCI1]     =  0x12030000,
     [ASPEED_DEV_EHCI1]     =  0x12061000,
     [ASPEED_DEV_EHCI2]     =  0x12063000,
     [ASPEED_DEV_HACE]      =  0x12070000,
@@ -117,6 +118,7 @@ static const int aspeed_soc_ast2700a1_irqmap[] = {
     [ASPEED_DEV_TIMER7]    = 22,
     [ASPEED_DEV_TIMER8]    = 23,
     [ASPEED_DEV_DP]        = 28,
+    [ASPEED_DEV_XHCI1]     = 30,
     [ASPEED_DEV_EHCI1]     = 33,
     [ASPEED_DEV_EHCI2]     = 37,
     [ASPEED_DEV_PCIE0]     = 56,
@@ -411,6 +413,8 @@ static void aspeed_soc_ast2700_init(Object *obj)
         snprintf(typename, sizeof(typename), "aspeed.spi%d-%s", i, socname);
         object_initialize_child(obj, "spi[*]", &s->spi[i], typename);
     }
+
+    object_initialize_child(obj, "xhci", &s->xhci, TYPE_XHCI_SYSBUS);
 
     for (i = 0; i < sc->ehcis_num; i++) {
         object_initialize_child(obj, "ehci[*]", &s->ehci[i],
@@ -780,6 +784,13 @@ static void aspeed_soc_ast2700_realize(DeviceState *dev, Error **errp)
         sysbus_connect_irq(SYS_BUS_DEVICE(&s->spi[i]), 0,
                            aspeed_soc_ast2700_get_irq(s, ASPEED_DEV_SPI0 + i));
     }
+
+    /* XHCI */
+    if (!sysbus_realize(SYS_BUS_DEVICE(&s->xhci), errp)) {
+        return;
+    }
+    aspeed_mmio_map(s->memory, SYS_BUS_DEVICE(&s->xhci), 0, sc->memmap[ASPEED_DEV_XHCI1]);
+    sysbus_connect_irq(SYS_BUS_DEVICE(&s->xhci), 0, aspeed_soc_ast2700_get_irq(s, ASPEED_DEV_XHCI1));
 
     /* EHCI */
     for (i = 0; i < sc->ehcis_num; i++) {
