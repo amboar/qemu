@@ -384,7 +384,8 @@ static inline int get_dwords(EHCIState *ehci, uint32_t addr,
 
     for (i = 0; i < num; i++, buf++, addr += sizeof(*buf)) {
         MemTxResult rc;
-        rc = dma_memory_read(ehci->as, addr, buf, sizeof(*buf),
+        dma_addr_t ast2700 = 0x400000000;
+        rc = dma_memory_read(ehci->as, ast2700 | addr, buf, sizeof(*buf),
                         MEMTXATTRS_UNSPECIFIED);
         if (rc != MEMTX_OK) {
             fprintf(stderr, "%s: dma_memory_read() of %0" PRIx32 " yielded %0" PRIx32 "\n", __func__, addr, rc);
@@ -412,7 +413,8 @@ static inline int put_dwords(EHCIState *ehci, uint32_t addr,
     for (i = 0; i < num; i++, buf++, addr += sizeof(*buf)) {
         MemTxResult rc;
         uint32_t tmp = cpu_to_le32(*buf);
-        rc = dma_memory_write(ehci->as, addr, &tmp, sizeof(tmp),
+        dma_addr_t ast2700 = 0x400000000;
+        rc = dma_memory_write(ehci->as, ast2700 | addr, &tmp, sizeof(tmp),
                          MEMTXATTRS_UNSPECIFIED);
         if (rc != MEMTX_OK) {
             fprintf(stderr, "%s: dma_memory_write() of %0" PRIx32 " yielded %0" PRIx32 "\n", __func__, addr, rc);
